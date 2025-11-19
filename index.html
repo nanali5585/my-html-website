@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOM数据分析工具</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 32px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .upload-section {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 25px;
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .table-section {
+            margin-top: 30px;
+        }
+
+        .table-title {
+            font-size: 24px;
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        tbody tr:hover {
+            background-color: #e9ecef;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .file-name {
+            margin-top: 15px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .filter-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .filter-section.active {
+            display: block;
+        }
+
+        .filter-title {
+            font-size: 20px;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .filter-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-item label {
+            font-size: 14px;
+            color: #495057;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .custom-select {
+            position: relative;
+            width: 100%;
+        }
+
+        .select-button {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            background: white;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: border-color 0.3s;
+        }
+
+        .select-button:hover {
+            border-color: #667eea;
+        }
+
+        .select-button.active {
+            border-color: #667eea;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        .select-arrow {
+            transition: transform 0.3s;
+        }
+
+        .select-button.active .select-arrow {
+            transform: rotate(180deg);
+        }
+
+        .select-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 250px;
+            overflow-y: auto;
+            background: white;
+            border: 2px solid #667eea;
+            border-top: none;
+            border-radius: 0 0 5px 5px;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .select-dropdown.active {
+            display: block;
+        }
+
+        .select-dropdown::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .select-dropdown::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .select-dropdown::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+
+        .select-option {
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .select-option:hover {
+            background: #f8f9fa;
+        }
+
+        .select-option input[type="checkbox"] {
+            margin-right: 8px;
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+        }
+
+        .select-option label {
+            cursor: pointer;
+            flex: 1;
+            margin: 0;
+            user-select: none;
+        }
+
+        .select-actions {
+            padding: 8px 12px;
+            border-top: 1px solid #ddd;
+            display: flex;
+            gap: 10px;
+            background: #f8f9fa;
+        }
+
+        .select-action-btn {
+            font-size: 12px;
+            color: #667eea;
+            cursor: pointer;
+            text-decoration: underline;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        .select-action-btn:hover {
+            color: #764ba2;
+        }
+
+        .filter-actions {
+            margin-top: 15px;
+            text-align: right;
+        }
+
+        .reset-btn {
+            background: #6c757d;
+            color: white;
+            padding: 10px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .reset-btn:hover {
+            background: #5a6268;
+        }
+
+        .charts-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .charts-title {
+            font-size: 24px;
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .chart-title {
+            font-size: 18px;
+            color: #495057;
+            margin-bottom: 15px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .chart-canvas {
+            width: 100% !important;
+            height: 300px !important;
+        }
+
+        .full-width-chart {
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 BOM数据分析工具</h1>
+        
+        <div class="upload-section">
+            <div class="file-input-wrapper">
+                <label for="fileInput" class="upload-btn">📁 选择Excel文件</label>
+                <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+            </div>
+            <div class="file-name" id="fileName"></div>
+        </div>
+
+        <div class="error" id="errorMsg"></div>
+        <div class="loading" id="loading">正在分析数据...</div>
+
+        <div class="filter-section" id="filterSection">
+            <div class="filter-title">🔍 数据筛选</div>
+            <div class="filter-grid">
+                <div class="filter-item">
+                    <label>类型</label>
+                    <div class="custom-select" id="filterType">
+                        <div class="select-button">
+                            <span class="select-text">全部</span>
+                            <span class="select-arrow">▼</span>
+                        </div>
+                        <div class="select-dropdown">
+                            <div class="select-actions">
+                                <button class="select-action-btn" onclick="toggleAllOptions('filterType')">全选</button>
+                                <button class="select-action-btn" onclick="clearAllOptions('filterType')">清空</button>
+                            </div>
+                            <div class="select-options"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="filter-item">
+                    <label>成本分类</label>
+                    <div class="custom-select" id="filterCostType">
+                        <div class="select-button">
+                            <span class="select-text">全部</span>
+                            <span class="select-arrow">▼</span>
+                        </div>
+                        <div class="select-dropdown">
+                            <div class="select-actions">
+                                <button class="select-action-btn" onclick="toggleAllOptions('filterCostType')">全选</button>
+                                <button class="select-action-btn" onclick="clearAllOptions('filterCostType')">清空</button>
+                            </div>
+                            <div class="select-options"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="filter-item">
+                    <label>材料名称</label>
+                    <div class="custom-select" id="filterMaterial">
+                        <div class="select-button">
+                            <span class="select-text">全部</span>
+                            <span class="select-arrow">▼</span>
+                        </div>
+                        <div class="select-dropdown">
+                            <div class="select-actions">
+                                <button class="select-action-btn" onclick="toggleAllOptions('filterMaterial')">全选</button>
+                                <button class="select-action-btn" onclick="clearAllOptions('filterMaterial')">清空</button>
+                            </div>
+                            <div class="select-options"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="filter-item">
+                    <label>供应商</label>
+                    <div class="custom-select" id="filterSupplier">
+                        <div class="select-button">
+                            <span class="select-text">全部</span>
+                            <span class="select-arrow">▼</span>
+                        </div>
+                        <div class="select-dropdown">
+                            <div class="select-actions">
+                                <button class="select-action-btn" onclick="toggleAllOptions('filterSupplier')">全选</button>
+                                <button class="select-action-btn" onclick="clearAllOptions('filterSupplier')">清空</button>
+                            </div>
+                            <div class="select-options"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="filter-item">
+                    <label>材料颜色描述</label>
+                    <div class="custom-select" id="filterColor">
+                        <div class="select-button">
+                            <span class="select-text">全部</span>
+                            <span class="select-arrow">▼</span>
+                        </div>
+                        <div class="select-dropdown">
+                            <div class="select-actions">
+                                <button class="select-action-btn" onclick="toggleAllOptions('filterColor')">全选</button>
+                                <button class="select-action-btn" onclick="clearAllOptions('filterColor')">清空</button>
+                            </div>
+                            <div class="select-options"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="filter-actions">
+                <button class="reset-btn" onclick="resetFilters()">重置全部筛选</button>
+            </div>
+        </div>
+
+        <div id="results" style="display: none;">
+            <h2 style="color: #667eea; margin-bottom: 20px;">📈 基础统计数据</h2>
+            <div class="stats-container">
+                <div class="stat-card">
+                    <div class="stat-label">面料数</div>
+                    <div class="stat-value" id="fabricCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">款式数</div>
+                    <div class="stat-value" id="styleCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">颜色数</div>
+                    <div class="stat-value" id="colorCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">供应商数</div>
+                    <div class="stat-value" id="supplierCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">通用率</div>
+                    <div class="stat-value" id="commonRate">0%</div>
+                </div>
+            </div>
+
+            <div class="charts-section">
+                <h2 class="charts-title">📈 数据可视化</h2>
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">材料使用频率 Top 10</div>
+                        <canvas id="materialChart" class="chart-canvas"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">供应商分布占比</div>
+                        <canvas id="supplierChart" class="chart-canvas"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">波段款式数分布</div>
+                        <canvas id="waveStyleChart" class="chart-canvas"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">波段面料数分布</div>
+                        <canvas id="waveMaterialChart" class="chart-canvas"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">供应商维度对比（款式数 vs 面料数）</div>
+                        <canvas id="supplierComparisonChart" class="chart-canvas"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">波段维度对比（款式数 vs 面料数）</div>
+                        <canvas id="waveComparisonChart" class="chart-canvas"></canvas>
+                    </div>
+                    <div class="chart-container full-width-chart">
+                        <div class="chart-title">供应商面料覆盖分析（堆叠图）</div>
+                        <canvas id="supplierMaterialChart" class="chart-canvas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-section">
+                <h2 class="table-title">📋 材料维度分析表</h2>
+                <div style="overflow-x: auto;">
+                    <table id="materialTable">
+                        <thead>
+                            <tr>
+                                <th>使用面料</th>
+                                <th>使用款式</th>
+                                <th>使用颜色</th>
+                                <th>使用款式数</th>
+                                <th>使用颜色数</th>
+                            </tr>
+                        </thead>
+                        <tbody id="materialTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="table-section">
+                <h2 class="table-title">🏢 供应商维度分析表</h2>
+                <div style="overflow-x: auto;">
+                    <table id="supplierTable">
+                        <thead>
+                            <tr>
+                                <th>供应商</th>
+                                <th>使用款式</th>
+                                <th>使用面料</th>
+                                <th>使用款式数</th>
+                                <th>使用面料数</th>
+                            </tr>
+                        </thead>
+                        <tbody id="supplierTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="table-section">
+                <h2 class="table-title">📊 波段维度分析表</h2>
+                <div style="overflow-x: auto;">
+                    <table id="waveTable">
+                        <thead>
+                            <tr>
+                                <th>波段</th>
+                                <th>使用款式</th>
+                                <th>使用面料</th>
+                                <th>使用款式数</th>
+                                <th>使用面料数</th>
+                            </tr>
+                        </thead>
+                        <tbody id="waveTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let rawData = [];
+        let currentFilters = {
+            type: [],
+            costType: [],
+            material: [],
+            supplier: [],
+            color: []
+        };
+
+        // 图表实例存储
+        let charts = {
+            material: null,
+            supplier: null,
+            waveStyle: null,
+            waveMaterial: null,
+            supplierComparison: null,
+            waveComparison: null,
+            supplierMaterial: null
+        };
+
+        // 列索引常量
+        const COL_WAVE = 0;       // 波段 (A列)
+        const COL_STYLE = 1;      // 产品款号 (B列)
+        const COL_TYPE = 4;       // 类型 (E列)
+        const COL_COST_TYPE = 6;  // 成本分类 (G列)
+        const COL_MATERIAL = 9;   // 材料名称 (J列)
+        const COL_SUPPLIER = 10;  // 供应商名称 (K列)
+        const COL_COLOR = 11;     // 材料颜色描述 (L列)
+
+        document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+        
+        // 初始化所有自定义下拉框
+        ['filterType', 'filterCostType', 'filterMaterial', 'filterSupplier', 'filterColor'].forEach(id => {
+            const selectButton = document.querySelector(`#${id} .select-button`);
+            const selectDropdown = document.querySelector(`#${id} .select-dropdown`);
+            
+            // 点击按钮展开/收起下拉框
+            selectButton.addEventListener('click', function(e) {
+                e.stopPropagation();
+                
+                // 关闭所有其他下拉框
+                document.querySelectorAll('.select-dropdown.active').forEach(dropdown => {
+                    if (dropdown !== selectDropdown) {
+                        dropdown.classList.remove('active');
+                        dropdown.previousElementSibling.classList.remove('active');
+                    }
+                });
+                
+                // 切换当前下拉框
+                selectDropdown.classList.toggle('active');
+                selectButton.classList.toggle('active');
+            });
+            
+            // 点击下拉框内部不关闭
+            selectDropdown.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        });
+        
+        // 点击外部关闭所有下拉框
+        document.addEventListener('click', function() {
+            document.querySelectorAll('.select-dropdown.active').forEach(dropdown => {
+                dropdown.classList.remove('active');
+                dropdown.previousElementSibling.classList.remove('active');
+            });
+        });
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('fileName').textContent = `已选择: ${file.name}`;
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('errorMsg').classList.remove('active');
+            document.getElementById('results').style.display = 'none';
+
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                    if (jsonData.length < 2) {
+                        throw new Error('文件中没有足够的数据');
+                    }
+
+                    rawData = jsonData.slice(1).filter(row => row.length > 0);
+                    initializeFilters();
+                    analyzeData();
+                } catch (error) {
+                    showError('读取文件失败: ' + error.message);
+                } finally {
+                    document.getElementById('loading').classList.remove('active');
+                }
+            };
+
+            reader.onerror = function() {
+                showError('文件读取错误');
+                document.getElementById('loading').classList.remove('active');
+            };
+
+            reader.readAsArrayBuffer(file);
+        }
+
+        function showError(message) {
+            const errorElement = document.getElementById('errorMsg');
+            errorElement.textContent = message;
+            errorElement.classList.add('active');
+        }
+
+        function getFilteredData() {
+            return rawData.filter(row => {
+                // 如果某个筛选器有选中项，则该行必须匹配其中之一
+                if (currentFilters.type.length > 0 && !currentFilters.type.includes(row[COL_TYPE])) return false;
+                if (currentFilters.costType.length > 0 && !currentFilters.costType.includes(row[COL_COST_TYPE])) return false;
+                if (currentFilters.material.length > 0 && !currentFilters.material.includes(row[COL_MATERIAL])) return false;
+                if (currentFilters.supplier.length > 0 && !currentFilters.supplier.includes(row[COL_SUPPLIER])) return false;
+                if (currentFilters.color.length > 0 && !currentFilters.color.includes(row[COL_COLOR])) return false;
+                return true;
+            });
+        }
+
+        function initializeFilters() {
+            // 获取所有唯一值
+            const types = [...new Set(rawData.map(row => row[COL_TYPE]).filter(v => v))].sort();
+            const costTypes = [...new Set(rawData.map(row => row[COL_COST_TYPE]).filter(v => v))].sort();
+            const materials = [...new Set(rawData.map(row => row[COL_MATERIAL]).filter(v => v))].sort();
+            const suppliers = [...new Set(rawData.map(row => row[COL_SUPPLIER]).filter(v => v))].sort();
+            const colors = [...new Set(rawData.map(row => row[COL_COLOR]).filter(v => v))].sort();
+
+            // 填充筛选器选项
+            populateMultiSelect('filterType', types);
+            populateMultiSelect('filterCostType', costTypes);
+            populateMultiSelect('filterMaterial', materials);
+            populateMultiSelect('filterSupplier', suppliers);
+            populateMultiSelect('filterColor', colors);
+
+            // 初始化为全选状态
+            currentFilters.type = [...types];
+            currentFilters.costType = [...costTypes];
+            currentFilters.material = [...materials];
+            currentFilters.supplier = [...suppliers];
+            currentFilters.color = [...colors];
+
+            // 显示筛选器
+            document.getElementById('filterSection').classList.add('active');
+        }
+
+        function populateMultiSelect(selectId, options) {
+            const container = document.querySelector(`#${selectId} .select-options`);
+            container.innerHTML = '';
+            
+            const filterKeyMap = {
+                'filterType': 'type',
+                'filterCostType': 'costType',
+                'filterMaterial': 'material',
+                'filterSupplier': 'supplier',
+                'filterColor': 'color'
+            };
+            const filterKey = filterKeyMap[selectId];
+            
+            options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'select-option';
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = `${selectId}_opt_${index}`;
+                checkbox.value = option;
+                checkbox.checked = true; // 默认全选
+                
+                const label = document.createElement('label');
+                label.htmlFor = `${selectId}_opt_${index}`;
+                label.textContent = option;
+                
+                // 整个选项区域可点击
+                optionDiv.addEventListener('click', function(e) {
+                    // 如果直接点击复选框，让浏览器默认处理
+                    if (e.target === checkbox) {
+                        return;
+                    }
+                    // 否则手动切换复选框状态
+                    e.preventDefault();
+                    checkbox.checked = !checkbox.checked;
+                    // 触发change事件
+                    checkbox.dispatchEvent(new Event('change'));
+                });
+                
+                // 复选框change事件
+                checkbox.addEventListener('change', function() {
+                    updateFilterFromCheckboxes(filterKey, selectId);
+                });
+                
+                optionDiv.appendChild(checkbox);
+                optionDiv.appendChild(label);
+                container.appendChild(optionDiv);
+            });
+            
+            // 更新按钮文本
+            updateSelectButtonText(selectId, options.length);
+        }
+
+        function updateFilterFromCheckboxes(filterKey, selectId) {
+            const container = document.querySelector(`#${selectId} .select-options`);
+            const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+            
+            // 获取所有选中的值
+            const selectedValues = [];
+            checkboxes.forEach(checkbox => {
+                if (checkbox.checked) {
+                    selectedValues.push(checkbox.value);
+                }
+            });
+            
+            currentFilters[filterKey] = selectedValues;
+            
+            // 更新按钮文本
+            updateSelectButtonText(selectId, checkboxes.length);
+            
+            // 更新数据分析
+            analyzeData();
+        }
+
+        function updateSelectButtonText(selectId, totalCount) {
+            const container = document.querySelector(`#${selectId} .select-options`);
+            const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+            const checkedCount = Array.from(checkboxes).filter(cb => cb.checked).length;
+            
+            const buttonText = document.querySelector(`#${selectId} .select-text`);
+            
+            if (checkedCount === 0) {
+                buttonText.textContent = '未选择';
+            } else if (checkedCount === totalCount) {
+                buttonText.textContent = '全部';
+            } else {
+                buttonText.textContent = `已选 ${checkedCount} 项`;
+            }
+        }
+
+        function toggleAllOptions(selectId) {
+            const container = document.querySelector(`#${selectId} .select-options`);
+            const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+            
+            // 检查是否全部选中
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            
+            // 如果全选则清空，否则全选
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = !allChecked;
+            });
+            
+            // 更新筛选器
+            const filterKeyMap = {
+                'filterType': 'type',
+                'filterCostType': 'costType',
+                'filterMaterial': 'material',
+                'filterSupplier': 'supplier',
+                'filterColor': 'color'
+            };
+            
+            updateFilterFromCheckboxes(filterKeyMap[selectId], selectId);
+        }
+
+        function clearAllOptions(selectId) {
+            const container = document.querySelector(`#${selectId} .select-options`);
+            const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+            
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = false;
+            });
+            
+            // 更新筛选器
+            const filterKeyMap = {
+                'filterType': 'type',
+                'filterCostType': 'costType',
+                'filterMaterial': 'material',
+                'filterSupplier': 'supplier',
+                'filterColor': 'color'
+            };
+            
+            updateFilterFromCheckboxes(filterKeyMap[selectId], selectId);
+        }
+
+        function resetFilters() {
+            // 全选所有下拉框的复选框
+            ['filterType', 'filterCostType', 'filterMaterial', 'filterSupplier', 'filterColor'].forEach(selectId => {
+                const container = document.querySelector(`#${selectId} .select-options`);
+                if (container) {
+                    const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+                    checkboxes.forEach(checkbox => {
+                        checkbox.checked = true;
+                    });
+                    
+                    // 更新按钮文本
+                    const totalCount = checkboxes.length;
+                    updateSelectButtonText(selectId, totalCount);
+                }
+            });
+            
+            // 重新初始化筛选器（相当于全选）
+            initializeFilters();
+        }
+
+        function analyzeData() {
+            if (rawData.length === 0) return;
+
+            // 获取筛选后的数据
+            const filteredData = getFilteredData();
+
+            // 1. 计算面料数 (材料名称去重)
+            const uniqueFabrics = [...new Set(filteredData.map(row => row[COL_MATERIAL]).filter(v => v))];
+            const fabricCount = uniqueFabrics.length;
+
+            // 2. 计算款式数 (产品款号去重)
+            const uniqueStyles = [...new Set(filteredData.map(row => row[COL_STYLE]).filter(v => v))];
+            const styleCount = uniqueStyles.length;
+
+            // 3. 计算颜色数 (材料颜色去重)
+            const uniqueColors = [...new Set(filteredData.map(row => row[COL_COLOR]).filter(v => v))];
+            const colorCount = uniqueColors.length;
+
+            // 4. 计算供应商数 (供应商名称去重)
+            const uniqueSuppliers = [...new Set(filteredData.map(row => row[COL_SUPPLIER]).filter(v => v))];
+            const supplierCount = uniqueSuppliers.length;
+
+            // 5. 计算通用率 (款式数/面料数)
+            const commonRate = fabricCount > 0 ? (styleCount / fabricCount).toFixed(1) : '0.0';
+
+            // 更新基础统计数据
+            document.getElementById('fabricCount').textContent = fabricCount;
+            document.getElementById('styleCount').textContent = styleCount;
+            document.getElementById('colorCount').textContent = colorCount;
+            document.getElementById('supplierCount').textContent = supplierCount;
+            document.getElementById('commonRate').textContent = commonRate;
+
+            // 生成材料维度表
+            generateMaterialTable(uniqueFabrics, filteredData);
+
+            // 生成供应商维度表
+            generateSupplierTable(filteredData);
+
+            // 生成波段维度表
+            generateWaveTable(filteredData);
+
+            // 生成图表
+            generateCharts(filteredData);
+
+            document.getElementById('results').style.display = 'block';
+        }
+
+        function generateMaterialTable(uniqueFabrics, dataToUse) {
+            const tableBody = document.getElementById('materialTableBody');
+            tableBody.innerHTML = '';
+
+            uniqueFabrics.forEach(fabric => {
+                // 筛选使用该面料的所有行
+                const fabricRows = dataToUse.filter(row => row[COL_MATERIAL] === fabric);
+
+                // 获取使用该面料的款式（去重）
+                const styles = [...new Set(fabricRows.map(row => row[COL_STYLE]).filter(v => v))];
+                const stylesText = styles.join(', ');
+
+                // 获取使用该面料的颜色（去重）
+                const colors = [...new Set(fabricRows.map(row => row[COL_COLOR]).filter(v => v))];
+                const colorsText = colors.join(', ');
+
+                // 款式数和颜色数
+                const styleCount = styles.length;
+                const colorCount = colors.length;
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${fabric || ''}</td>
+                    <td style="max-width: 300px; word-wrap: break-word;">${stylesText}</td>
+                    <td style="max-width: 300px; word-wrap: break-word;">${colorsText}</td>
+                    <td style="text-align: center;">${styleCount}</td>
+                    <td style="text-align: center;">${colorCount}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function generateSupplierTable(dataToUse) {
+            // 获取唯一供应商列表
+            const uniqueSuppliers = [...new Set(dataToUse.map(row => row[COL_SUPPLIER]).filter(v => v))].sort();
+            
+            const tableBody = document.getElementById('supplierTableBody');
+            tableBody.innerHTML = '';
+
+            uniqueSuppliers.forEach(supplier => {
+                // 筛选该供应商的所有行
+                const supplierRows = dataToUse.filter(row => row[COL_SUPPLIER] === supplier);
+
+                // 获取使用该供应商的款式（去重）
+                const styles = [...new Set(supplierRows.map(row => row[COL_STYLE]).filter(v => v))];
+                const stylesText = styles.join(', ');
+
+                // 获取使用该供应商的面料（去重）
+                const materials = [...new Set(supplierRows.map(row => row[COL_MATERIAL]).filter(v => v))];
+                const materialsText = materials.join(', ');
+
+                // 款式数和面料数
+                const styleCount = styles.length;
+                const materialCount = materials.length;
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${supplier || ''}</td>
+                    <td style="max-width: 300px; word-wrap: break-word;">${stylesText}</td>
+                    <td style="max-width: 300px; word-wrap: break-word;">${materialsText}</td>
+                    <td style="text-align: center;">${styleCount}</td>
+                    <td style="text-align: center;">${materialCount}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function generateWaveTable(dataToUse) {
+            // 获取唯一波段列表
+            const uniqueWaves = [...new Set(dataToUse.map(row => row[COL_WAVE]).filter(v => v))];
+            
+            // 自定义排序函数：按一波、二波、三波...的顺序
+            const waveOrder = ['一波', '二波', '三波', '四波', '五波', '六波', '七波', '八波', '九波', '十波'];
+            uniqueWaves.sort((a, b) => {
+                const indexA = waveOrder.indexOf(a);
+                const indexB = waveOrder.indexOf(b);
+                
+                // 如果都在预定义列表中，按顺序排
+                if (indexA !== -1 && indexB !== -1) {
+                    return indexA - indexB;
+                }
+                // 如果只有a在列表中，a排前面
+                if (indexA !== -1) return -1;
+                // 如果只有b在列表中，b排前面
+                if (indexB !== -1) return 1;
+                // 都不在列表中，按字符串排序
+                return a.localeCompare(b);
+            });
+            
+            const tableBody = document.getElementById('waveTableBody');
+            tableBody.innerHTML = '';
+
+            uniqueWaves.forEach(wave => {
+                // 筛选该波段的所有行
+                const waveRows = dataToUse.filter(row => row[COL_WAVE] === wave);
+
+                // 获取该波段的款式（去重）
+                const styles = [...new Set(waveRows.map(row => row[COL_STYLE]).filter(v => v))];
+                const stylesText = styles.join(', ');
+
+                // 获取该波段的面料（去重）
+                const materials = [...new Set(waveRows.map(row => row[COL_MATERIAL]).filter(v => v))];
+                const materialsText = materials.join(', ');
+
+                // 款式数和面料数
+                const styleCount = styles.length;
+                const materialCount = materials.length;
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${wave || ''}</td>
+                    <td style="max-width: 300px; word-wrap: break-word;">${stylesText}</td>
+                    <td style="max-width: 300px; word-wrap: break-word;">${materialsText}</td>
+                    <td style="text-align: center;">${styleCount}</td>
+                    <td style="text-align: center;">${materialCount}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function generateCharts(dataToUse) {
+            // 销毁旧图表实例
+            Object.keys(charts).forEach(key => {
+                if (charts[key]) {
+                    charts[key].destroy();
+                }
+            });
+
+            // 1. 材料使用频率 Top 10（柱状图）
+            generateMaterialFrequencyChart(dataToUse);
+
+            // 2. 供应商分布占比（饼图）
+            generateSupplierDistributionChart(dataToUse);
+
+            // 3. 波段款式数分布（柱状图）
+            generateWaveStyleChart(dataToUse);
+
+            // 4. 波段面料数分布（柱状图）
+            generateWaveMaterialChart(dataToUse);
+
+            // 5. 供应商维度对比（分组柱状图）
+            generateSupplierComparisonChart(dataToUse);
+
+            // 6. 波段维度对比（分组柱状图）
+            generateWaveComparisonChart(dataToUse);
+
+            // 7. 供应商面料覆盖分析（堆叠柱状图）
+            generateSupplierMaterialCoverageChart(dataToUse);
+        }
+
+        function generateMaterialFrequencyChart(dataToUse) {
+            // 统计每个面料的使用次数
+            const materialCount = {};
+            dataToUse.forEach(row => {
+                const material = row[COL_MATERIAL];
+                if (material) {
+                    materialCount[material] = (materialCount[material] || 0) + 1;
+                }
+            });
+
+            // 排序并取前10
+            const sortedMaterials = Object.entries(materialCount)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+
+            const labels = sortedMaterials.map(item => item[0]);
+            const data = sortedMaterials.map(item => item[1]);
+
+            const ctx = document.getElementById('materialChart').getContext('2d');
+            charts.material = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '使用次数',
+                        data: data,
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: true,
+                            callbacks: {
+                                label: function(context) {
+                                    return '使用次数: ' + context.parsed.y;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateSupplierDistributionChart(dataToUse) {
+            // 统计每个供应商的款式数
+            const supplierStyles = {};
+            dataToUse.forEach(row => {
+                const supplier = row[COL_SUPPLIER];
+                const style = row[COL_STYLE];
+                if (supplier && style) {
+                    if (!supplierStyles[supplier]) {
+                        supplierStyles[supplier] = new Set();
+                    }
+                    supplierStyles[supplier].add(style);
+                }
+            });
+
+            const supplierData = Object.entries(supplierStyles).map(([supplier, styles]) => ({
+                supplier,
+                count: styles.size
+            })).sort((a, b) => b.count - a.count);
+
+            const labels = supplierData.map(item => item.supplier);
+            const data = supplierData.map(item => item.count);
+
+            // 生成颜色
+            const colors = generateColors(labels.length);
+
+            const ctx = document.getElementById('supplierChart').getContext('2d');
+            charts.supplier = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                boxWidth: 15,
+                                padding: 10
+                            }
+                        },
+                        tooltip: {
+                            enabled: true,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed;
+                                    return label + ': ' + value + ' 款';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateWaveStyleChart(dataToUse) {
+            // 按波段统计款式数
+            const waveStyles = {};
+            dataToUse.forEach(row => {
+                const wave = row[COL_WAVE];
+                const style = row[COL_STYLE];
+                if (wave && style) {
+                    if (!waveStyles[wave]) {
+                        waveStyles[wave] = new Set();
+                    }
+                    waveStyles[wave].add(style);
+                }
+            });
+
+            // 波段排序
+            const waveOrder = ['一波', '二波', '三波', '四波', '五波', '六波', '七波', '八波', '九波', '十波'];
+            const sortedWaves = Object.keys(waveStyles).sort((a, b) => {
+                const indexA = waveOrder.indexOf(a);
+                const indexB = waveOrder.indexOf(b);
+                if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+                if (indexA !== -1) return -1;
+                if (indexB !== -1) return 1;
+                return a.localeCompare(b);
+            });
+
+            const labels = sortedWaves;
+            const data = sortedWaves.map(wave => waveStyles[wave].size);
+
+            const ctx = document.getElementById('waveStyleChart').getContext('2d');
+            charts.waveStyle = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '款式数',
+                        data: data,
+                        backgroundColor: 'rgba(118, 75, 162, 0.8)',
+                        borderColor: 'rgba(118, 75, 162, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true
+                        },
+                        tooltip: {
+                            enabled: true,
+                            callbacks: {
+                                label: function(context) {
+                                    return '款式数: ' + context.parsed.y;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateWaveMaterialChart(dataToUse) {
+            // 按波段统计面料数
+            const waveMaterials = {};
+            dataToUse.forEach(row => {
+                const wave = row[COL_WAVE];
+                const material = row[COL_MATERIAL];
+                if (wave && material) {
+                    if (!waveMaterials[wave]) {
+                        waveMaterials[wave] = new Set();
+                    }
+                    waveMaterials[wave].add(material);
+                }
+            });
+
+            // 波段排序
+            const waveOrder = ['一波', '二波', '三波', '四波', '五波', '六波', '七波', '八波', '九波', '十波'];
+            const sortedWaves = Object.keys(waveMaterials).sort((a, b) => {
+                const indexA = waveOrder.indexOf(a);
+                const indexB = waveOrder.indexOf(b);
+                if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+                if (indexA !== -1) return -1;
+                if (indexB !== -1) return 1;
+                return a.localeCompare(b);
+            });
+
+            const labels = sortedWaves;
+            const data = sortedWaves.map(wave => waveMaterials[wave].size);
+
+            const ctx = document.getElementById('waveMaterialChart').getContext('2d');
+            charts.waveMaterial = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '面料数',
+                        data: data,
+                        backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true
+                        },
+                        tooltip: {
+                            enabled: true,
+                            callbacks: {
+                                label: function(context) {
+                                    return '面料数: ' + context.parsed.y;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateSupplierComparisonChart(dataToUse) {
+            // 统计供应商的款式数和面料数
+            const supplierData = {};
+
+            dataToUse.forEach(row => {
+                const supplier = row[COL_SUPPLIER];
+                const style = row[COL_STYLE];
+                const material = row[COL_MATERIAL];
+
+                if (supplier && style) {
+                    if (!supplierData[supplier]) {
+                        supplierData[supplier] = { styles: new Set(), materials: new Set() };
+                    }
+                    supplierData[supplier].styles.add(style);
+                    if (material) supplierData[supplier].materials.add(material);
+                }
+            });
+
+            // 取Top 8的供应商
+            const topSuppliers = Object.entries(supplierData)
+                .sort((a, b) => b[1].styles.size - a[1].styles.size)
+                .slice(0, 8)
+                .map(item => item[0]);
+
+            const labels = topSuppliers;
+            const styleData = topSuppliers.map(supplier => supplierData[supplier].styles.size);
+            const materialData = topSuppliers.map(supplier => supplierData[supplier].materials.size);
+
+            const ctx = document.getElementById('supplierComparisonChart').getContext('2d');
+            charts.supplierComparison = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '款式数',
+                            data: styleData,
+                            backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                            borderColor: 'rgba(102, 126, 234, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: '面料数',
+                            data: materialData,
+                            backgroundColor: 'rgba(255, 159, 64, 0.8)',
+                            borderColor: 'rgba(255, 159, 64, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        title: {
+                            display: true,
+                            text: 'Top 8 供应商',
+                            font: {
+                                size: 12
+                            },
+                            color: '#666'
+                        },
+                        tooltip: {
+                            enabled: true,
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    label += context.parsed.y;
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateWaveComparisonChart(dataToUse) {
+            // 统计波段的款式数和面料数
+            const waveData = {};
+
+            dataToUse.forEach(row => {
+                const wave = row[COL_WAVE];
+                const style = row[COL_STYLE];
+                const material = row[COL_MATERIAL];
+
+                if (wave && style) {
+                    if (!waveData[wave]) {
+                        waveData[wave] = { styles: new Set(), materials: new Set() };
+                    }
+                    waveData[wave].styles.add(style);
+                    if (material) waveData[wave].materials.add(material);
+                }
+            });
+
+            // 波段排序
+            const waveOrder = ['一波', '二波', '三波', '四波', '五波', '六波', '七波', '八波', '九波', '十波'];
+            const sortedWaves = Object.keys(waveData).sort((a, b) => {
+                const indexA = waveOrder.indexOf(a);
+                const indexB = waveOrder.indexOf(b);
+                if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+                if (indexA !== -1) return -1;
+                if (indexB !== -1) return 1;
+                return a.localeCompare(b);
+            });
+
+            const labels = sortedWaves;
+            const styleData = sortedWaves.map(wave => waveData[wave].styles.size);
+            const materialData = sortedWaves.map(wave => waveData[wave].materials.size);
+
+            const ctx = document.getElementById('waveComparisonChart').getContext('2d');
+            charts.waveComparison = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '款式数',
+                            data: styleData,
+                            backgroundColor: 'rgba(118, 75, 162, 0.8)',
+                            borderColor: 'rgba(118, 75, 162, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: '面料数',
+                            data: materialData,
+                            backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        title: {
+                            display: true,
+                            text: '按波段排序',
+                            font: {
+                                size: 12
+                            },
+                            color: '#666'
+                        },
+                        tooltip: {
+                            enabled: true,
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    label += context.parsed.y;
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateSupplierMaterialCoverageChart(dataToUse) {
+            // 按供应商统计各面料的使用情况
+            const supplierMaterials = {};
+            const allMaterials = new Set();
+
+            dataToUse.forEach(row => {
+                const supplier = row[COL_SUPPLIER];
+                const material = row[COL_MATERIAL];
+                if (supplier && material) {
+                    allMaterials.add(material);
+                    if (!supplierMaterials[supplier]) {
+                        supplierMaterials[supplier] = {};
+                    }
+                    supplierMaterials[supplier][material] = (supplierMaterials[supplier][material] || 0) + 1;
+                }
+            });
+
+            // 取Top 5供应商
+            const topSuppliers = Object.entries(supplierMaterials)
+                .map(([supplier, materials]) => ({
+                    supplier,
+                    totalCount: Object.values(materials).reduce((sum, count) => sum + count, 0)
+                }))
+                .sort((a, b) => b.totalCount - a.totalCount)
+                .slice(0, 5)
+                .map(item => item.supplier);
+
+            // 取Top 8面料
+            const materialCounts = {};
+            dataToUse.forEach(row => {
+                const material = row[COL_MATERIAL];
+                if (material) {
+                    materialCounts[material] = (materialCounts[material] || 0) + 1;
+                }
+            });
+
+            const topMaterials = Object.entries(materialCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 8)
+                .map(item => item[0]);
+
+            // 准备数据集
+            const colors = generateColors(topMaterials.length);
+            const datasets = topMaterials.map((material, index) => ({
+                label: material,
+                data: topSuppliers.map(supplier => 
+                    (supplierMaterials[supplier] && supplierMaterials[supplier][material]) || 0
+                ),
+                backgroundColor: colors[index],
+                borderColor: colors[index],
+                borderWidth: 1
+            }));
+
+            const ctx = document.getElementById('supplierMaterialChart').getContext('2d');
+            charts.supplierMaterial = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: topSuppliers,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'right',
+                            labels: {
+                                boxWidth: 15,
+                                padding: 8,
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        },
+                        tooltip: {
+                            enabled: true,
+                            mode: 'index',
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label || '';
+                                    const value = context.parsed.y;
+                                    return label + ': ' + value + ' 次';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateColors(count) {
+            const baseColors = [
+                'rgba(102, 126, 234, 0.8)',
+                'rgba(118, 75, 162, 0.8)',
+                'rgba(255, 159, 64, 0.8)',
+                'rgba(54, 162, 235, 0.8)',
+                'rgba(255, 99, 132, 0.8)',
+                'rgba(75, 192, 192, 0.8)',
+                'rgba(153, 102, 255, 0.8)',
+                'rgba(255, 206, 86, 0.8)',
+                'rgba(231, 233, 237, 0.8)',
+                'rgba(201, 203, 207, 0.8)'
+            ];
+
+            if (count <= baseColors.length) {
+                return baseColors.slice(0, count);
+            }
+
+            // 如果需要更多颜色，生成随机颜色
+            const colors = [...baseColors];
+            for (let i = baseColors.length; i < count; i++) {
+                const hue = (i * 137.508) % 360; // 使用黄金角度生成均匀分布的颜色
+                colors.push(`hsla(${hue}, 70%, 60%, 0.8)`);
+            }
+            return colors;
+        }
+    </script>
+</body>
+</html>
